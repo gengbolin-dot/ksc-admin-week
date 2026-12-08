@@ -113,6 +113,16 @@ npm run seed
 
 保存文件 URL、原始文件名、MIME、大小和排序，删除记录时级联删除。
 
+### `app_state` 全站状态
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `key` | TEXT PK | 对应 localStorage 的 key |
+| `value` | TEXT | 该 key 的原始 JSON 字符串 |
+| `updated_at` | TEXT | 最后更新时间 |
+
+原型页面中所有 `aop_*`、`weekly_report_*`、`submitted_*`、`meeting_submitted_*` 等数据都会镜像到这里。登录会话、Token 等敏感 key 不会持久化。
+
 ## API
 
 统一响应壳：
@@ -206,6 +216,18 @@ curl -X POST http://localhost:4137/v1/employee/tea-records/tea_1/images \
 
 图片通过 `GET /uploads/:fileName` 访问，单张上限 10MB，每条记录最多 8 张。
 
+### 全站状态
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/v1/state` | 读取全部 key-value |
+| POST | `/v1/state/batch` | 批量写入，body `{ items: [{ key, value }] }` |
+| GET | `/v1/state/:key` | 读取单个 key |
+| PUT | `/v1/state/:key` | 写入，body `{ value: string }` |
+| DELETE | `/v1/state/:key` | 删除 |
+
+写入 `aop_dc2_activities` / `aop_dc2_emp_tea` 时，后端会自动把数据同步到结构化的 `activities`、`tea_records`、`tea_images` 表，保证两种读取方式一致。
+
 ## 前端接入
 
 仓库提供了 `AOP平台V7/aop-api-client.js`，用于把接口数据转换成原型现有结构：
@@ -235,6 +257,36 @@ curl -X POST http://localhost:4137/v1/employee/tea-records/tea_1/images \
 
 - `window._dc2Activities`：`{ id, name, date, city, theme, people, satisfaction, surveys, desc }`
 - `window._dc2Tea`：`{ id, name, date, city, type, desc, images }`
+
+## 全站数据持久化
+
+`AOP平台V7/aop-persistence.js` 已接入 `aop-full.html` 的主脚本之前，工作方式：
+
+1. 页面加载时先从 `GET /v1/state` 把数据库数据恢复到 localStorage；
+2. 之后拦截 `localStorage.setItem / removeItem`，防抖同步到后端；
+3. 后端不可用时自动降级为 localStorage，并在网络恢复后重试；
+4. 未同步成功的 key 会记录到 `__aop_dirty_keys`，下次加载优先保留本地修改；
+5. 员工体验的两个 key 会由后端同步到结构化活动/下午茶表。
+
+默认 API 地址：
+
+- `file://` 打开：`http://localhost:4137`
+- 通过后端同源访问：当前页面 origin
+
+如需自定义，在引入 `aop-persistence.js` 之前设置：
+
+```html
+<script>window.AOP_API_BASE = 'http://192.168.1.10:4137';</script>
+```
+
+可以用浏览器控制台检查连接状态：
+
+```js
+AopPersistence.status();
+// { connected: true, baseUrl: 'http://localhost:4137', pending: 0, keys: 40 }
+```
+
+> 正式部署时建议通过 HTTP/HTTPS 同源访问前后端；如果继续使用 `file://`，请确保后端已启动并允许 CORS。
 
 ## 后续扩展
 

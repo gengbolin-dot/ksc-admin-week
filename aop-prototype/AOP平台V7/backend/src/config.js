@@ -23,5 +23,6 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN || '*',
   maxUploadBytes: intEnv(process.env.MAX_UPLOAD_BYTES, 10 * 1024 * 1024),
   maxImagesPerRecord: intEnv(process.env.MAX_IMAGES_PER_RECORD, 8),
+  maxStateBytes: intEnv(process.env.MAX_STATE_BYTES, 50 * 1024 * 1024),
   seedOnStart: process.env.SEED_ON_START !== 'false'
 };

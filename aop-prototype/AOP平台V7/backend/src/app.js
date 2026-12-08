@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
 import { createEmployeeRouter } from './modules/employee/routes.js';
+import { createStateRouter } from './modules/state/routes.js';
 import { HttpError } from './lib/http-error.js';
 import { fail } from './lib/response.js';
 
@@ -27,7 +28,7 @@ export function createApp({ db, uploadDir = config.uploadDir } = {}) {
   app.disable('x-powered-by');
 
   app.use(cors({ origin: corsOrigin() }));
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '50mb' }));
   app.use(requestLogger);
 
   app.get('/health', (_req, res) => {
@@ -43,6 +44,7 @@ export function createApp({ db, uploadDir = config.uploadDir } = {}) {
   });
 
   app.use('/v1/employee', createEmployeeRouter({ db, uploadDir }));
+  app.use('/v1/state', createStateRouter({ db }));
 
   app.use('/uploads', express.static(uploadDir, {
     maxAge: '7d',
