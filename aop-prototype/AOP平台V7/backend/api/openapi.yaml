@@ -1,0 +1,486 @@
+openapi: 3.0.3
+info:
+  title: AOP 行政运营管理平台 · 员工体验 API
+  version: 1.0.0
+  description: 重点活动台账、年度城市统计、特色下午茶的后端接口。
+servers:
+  - url: http://localhost:4137
+tags:
+  - name: Employee
+    description: 员工体验模块
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /v1/employee/summary:
+    get:
+      tags: [Employee]
+      summary: 年度汇总与城市统计
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, example: 2026 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Summary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/employee/activities:
+    get:
+      tags: [Employee]
+      summary: 活动台账列表
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: city, in: query, schema: { $ref: '#/components/schemas/City' } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Activity' }
+    post:
+      tags: [Employee]
+      summary: 新增活动
+      parameters:
+        - { name: X-Operator, in: header, schema: { type: string, default: system } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Activity' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/employee/activities/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Employee]
+      summary: 活动详情
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Activity' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Employee]
+      summary: 更新活动
+      parameters:
+        - { name: X-Operator, in: header, schema: { type: string, default: system } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Activity' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Employee]
+      summary: 删除活动
+      parameters:
+        - { name: X-Operator, in: header, schema: { type: string, default: system } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Activity' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/employee/activities/{id}/history:
+    get:
+      tags: [Employee]
+      summary: 活动审计记录
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ActivityHistory' }
+
+  /v1/employee/tea-records:
+    get:
+      tags: [Employee]
+      summary: 下午茶记录列表
+      parameters:
+        - { name: year, in: query, schema: { type: integer } }
+        - { name: month, in: query, schema: { type: integer, minimum: 1, maximum: 12 } }
+        - { name: city, in: query, schema: { $ref: '#/components/schemas/City' } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/TeaType' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/TeaRecord' }
+    post:
+      tags: [Employee]
+      summary: 新增下午茶记录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeaRecordInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeaRecord' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/employee/tea-records/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [Employee]
+      summary: 下午茶详情
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeaRecord' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Employee]
+      summary: 更新下午茶记录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeaRecordInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeaRecord' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Employee]
+      summary: 删除下午茶记录
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeaRecord' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/employee/tea-records/{id}/images:
+    post:
+      tags: [Employee]
+      summary: 上传下午茶图片
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                images:
+                  type: array
+                  maxItems: 8
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TeaRecord' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '413':
+          description: 图片过大
+
+  /v1/employee/tea-records/{id}/images/{imageId}:
+    delete:
+      tags: [Employee]
+      summary: 删除下午茶图片
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: imageId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiSuccess'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          deleted: { type: boolean }
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  responses:
+    ValidationError:
+      description: 参数校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+  schemas:
+    ApiSuccess:
+      type: object
+      properties:
+        ok: { type: boolean, example: true }
+        data: { type: object }
+    ApiError:
+      type: object
+      properties:
+        ok: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string }
+            details: { type: object, nullable: true }
+
+    City:
+      type: string
+      enum: [北京, 武汉, 双城]
+    TeaType:
+      type: string
+      enum: [日常下午茶, 节日特色, 四季茶饮]
+
+    Activity:
+      type: object
+      properties:
+        id: { type: string, example: act_1a2b3c4d5e6f }
+        name: { type: string }
+        date: { type: string, example: '2026-05-20' }
+        city: { $ref: '#/components/schemas/City' }
+        theme: { type: string }
+        people: { type: integer }
+        satisfaction: { type: number, nullable: true, minimum: 0, maximum: 100 }
+        surveys: { type: integer }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ActivityInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+        date: { type: string, example: '2026-05-20' }
+        city: { $ref: '#/components/schemas/City' }
+        theme: { type: string, maxLength: 200 }
+        people: { type: integer, minimum: 0 }
+        satisfaction: { type: number, nullable: true, minimum: 0, maximum: 100 }
+        surveys: { type: integer, minimum: 0 }
+        note: { type: string, maxLength: 2000 }
+
+    ActivityHistory:
+      type: object
+      properties:
+        id: { type: string }
+        activityId: { type: string }
+        activityName: { type: string }
+        action: { type: string, enum: [create, update, delete, seed] }
+        operator: { type: string }
+        before: { type: object, nullable: true }
+        after: { type: object, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    TeaRecord:
+      type: object
+      properties:
+        id: { type: string, example: tea_1a2b3c4d5e6f }
+        name: { type: string }
+        date: { type: string, example: '2026-03-20' }
+        city: { $ref: '#/components/schemas/City' }
+        type: { $ref: '#/components/schemas/TeaType' }
+        description: { type: string }
+        images:
+          type: array
+          items: { $ref: '#/components/schemas/TeaImage' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TeaRecordInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+        date: { type: string, example: '2026-03-20' }
+        city: { $ref: '#/components/schemas/City' }
+        type: { $ref: '#/components/schemas/TeaType' }
+        description: { type: string, maxLength: 2000 }
+
+    TeaImage:
+      type: object
+      properties:
+        id: { type: string }
+        teaId: { type: string }
+        url: { type: string, example: /uploads/1700000000000_abc.png }
+        fileName: { type: string, nullable: true }
+        mimeType: { type: string, nullable: true }
+        sizeBytes: { type: integer, nullable: true }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    CityStat:
+      type: object
+      properties:
+        name: { type: string, enum: [北京, 武汉] }
+        events: { type: integer }
+        people: { type: integer }
+        pct: { type: integer }
+
+    Summary:
+      type: object
+      properties:
+        year: { type: integer, nullable: true }
+        totalActivities: { type: integer }
+        totalPeople: { type: integer }
+        averageSatisfaction: { type: number, nullable: true }
+        weighted: { type: boolean }
+        surveys: { type: integer }
+        weightedSurveys: { type: integer }
+        samples: { type: integer }
+        cities:
+          type: array
+          items: { $ref: '#/components/schemas/CityStats' }
+
+    CityStats:
+      $ref: '#/components/schemas/CityStat'
+
+    HealthResponse:
+      type: object
+      properties:
+        ok: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            status: { type: string, example: ok }
+            service: { type: string, example: aop-backend }
+            version: { type: string, example: 1.0.0 }
+            time: { type: string, format: date-time }
